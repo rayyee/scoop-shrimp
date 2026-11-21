@@ -51,18 +51,8 @@ Uninstall removes the application directory, Start Menu shortcut, shim, and the 
 
 ## workbuddy-cn
 
-腾讯 WorkBuddy **国内版**，来自 `codebuddy.cn`。
-
-> 与官方 `extras` 桶里的 `workbuddy`（`workbuddy.ai` 国际版）是两套独立产品，互不冲突：
->
-> | | `workbuddy-cn`（本桶） | `extras/workbuddy` |
-> |---|---|---|
-> | 下载源 | `download.codebuddy.cn` | `download.codebuddy.ai` |
-> | 主程序 | `WorkBuddy.exe` | `WorkBuddyAI.exe` |
-> | 数据目录 | `%APPDATA%\WorkBuddy` | `%APPDATA%\WorkBuddy AI` |
-> | 更新接口 | `www.codebuddy.cn/v2/update` | `www.workbuddy.ai/v2/update` |
->
-> 因此两者可以同时安装，数据目录和快捷方式都不会互相覆盖。
+腾讯 WorkBuddy **国内版**，来自 `codebuddy.cn`，主程序 `WorkBuddy.exe`，
+数据目录 `%APPDATA%\WorkBuddy`。
 
 ```powershell
 scoop install shrimp/workbuddy-cn
