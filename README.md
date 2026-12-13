@@ -58,11 +58,13 @@ Uninstall removes the application directory, Start Menu shortcut, shim, and the 
 scoop install shrimp/workbuddy-cn
 ```
 
-安装后开始菜单会出现 “WorkBuddy” 快捷方式。
+安装后开始菜单会出现 “WorkBuddy” 快捷方式。它实际指向安装目录里的 `WorkBuddy.vbs`：5.12 起的 stub 启动器走 `current` 这条 junction 路径时只做签名校验就退出，走真实版本目录才会拉起应用，而版本目录名随版本变化，所以由 `pre_install` 每次安装时生成一个写死路径的 VBS 来转发。
 
 ### 安装方式
 
 官方只提供 NSIS 安装包。清单把它当 7z 解（`#/dl.7z`），再由 `pre_install` 从 `$PLUGINSDIR\app-64.7z` 里取出真正的 Electron 应用，所以不需要管理员权限，也不会写入注册表或 Program Files。
+
+5.12 起官方改成 `versions/<ver>` 版本化布局，根目录的 `WorkBuddy.exe` 只是 stub 启动器，必须先跑一次 `--wb-activation-initialize` 写出 `activation.record`，否则启动报 `The application cannot start safely.`。`pre_install` 在检测到 `versions\` 时补跑这一步（5.11 及更早是扁平布局，跳过）。
 
 ### 数据目录
 
@@ -70,7 +72,7 @@ scoop install shrimp/workbuddy-cn
 
 - 升级、卸载重装都不会丢登录态和配置；
 - 卸载只摘掉 junction，`persist` 里的数据保留，重新安装自动接回；
-- 如果这两个目录本来就有数据（例如以前用官方安装包装过），首次安装会把它们搬进 `persist`；若 `persist` 里已经有数据，则旧目录改名为 `*.original.<时间戳>` 备份，绝不覆盖任何一方。
+- 如果这两个目录本来就有数据（例如以前用官方安装包装过），首次安装会把它们搬进 `persist`；若 `persist` 里也已经有数据，只告警、不动任何一方。
 
 彻底清理残留数据：
 
