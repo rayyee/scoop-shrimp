@@ -1,13 +1,13 @@
 {
     "##": "腾讯 WorkBuddy 国内版（codebuddy.cn）。5.12 起官方改为 versions/<ver> 版本化布局，根目录 WorkBuddy.exe 只是 stub 启动器，须先跑一次 --wb-activation-initialize 写出 activation.record，否则启动报 cannot start safely。",
-    "version": "5.13.1.46203104",
+    "version": "5.13.2.46730741",
     "description": "腾讯 WorkBuddy 国内版，AI Agent 办公工具，可自主规划并交付多模态复杂任务结果。",
     "homepage": "https://www.codebuddy.cn/work/",
     "license": "Proprietary",
     "architecture": {
         "64bit": {
-            "url": "https://download.codebuddy.cn/workbuddy/saas/win32-x64-user/WorkBuddy-win32-x64-user-5.13.1.46203104-61cd03a9.exe#/dl.7z",
-            "hash": "81de6aa9598cd65f5f3456553d17e80184ed20d0fbd8fb247dace64d967c3131",
+            "url": "https://download.codebuddy.cn/workbuddy/saas/win32-x64-user/WorkBuddy-win32-x64-user-5.13.2.46730741-396a5079.exe#/dl.7z",
+            "hash": "b0d42262b1c6f0bdc6a87ec09c2af24e4b792c8027da1dd281064292045c110b",
             "pre_install": [
                 "$archive = Get-ChildItem \"$dir\\`$PLUGINSDIR\\app*.7z\" -ErrorAction SilentlyContinue | Select-Object -First 1",
                 "if (!$archive) { abort 'app-*.7z not found in the installer payload' }",
