@@ -14,6 +14,7 @@ scoop bucket add shrimp https://github.com/rayyee/scoop-shrimp
 |-----|-------------|
 | `Hermes-CN-Desktop-portable` | Hermes Agent 中文社区桌面版便携版 |
 | `workbuddy-cn` | 腾讯 WorkBuddy 国内版（codebuddy.cn） |
+| `workbuddy-intl` | 腾讯 WorkBuddy 国际版（workbuddy.ai） |
 | `qoder-app-cn` | Qoder 桌面版国内版（qoder.cn，`Qoder CN.exe`） |
 
 ## 自动更新（GitHub Actions）
@@ -103,6 +104,43 @@ scoop uninstall workbuddy-cn
 ```
 
 只删除应用目录、快捷方式和两个数据 junction；`persist` 数据保留（见上）。
+
+## workbuddy-intl
+
+腾讯 WorkBuddy **国际版**，来自 `workbuddy.ai`，主程序 `WorkBuddyAI.exe`。
+
+```powershell
+scoop install shrimp/workbuddy-intl
+```
+
+安装后开始菜单会出现 “WorkBuddyAI” 快捷方式。它实际指向安装目录里的 `WorkBuddyAI.vbs`：5.12 起的 stub 启动器走 `current` 这条 junction 路径时只做签名校验就退出，走真实版本目录才会拉起应用，而版本目录名随版本变化，所以由 `pre_install` 每次安装时生成一个写死路径的 VBS 来转发（与 `workbuddy-cn` 同一套做法）。
+
+### 安装方式
+
+官方只提供 NSIS 安装包。清单把它当 7z 解（`#/dl.7z`），再由 `pre_install` 从 `$PLUGINSDIR\app*.7z` 里取出真正的 Electron 应用，不需要管理员权限，也不写注册表。
+
+5.12 起包内是 `versions/<ver>` 版本化布局，根目录的 `WorkBuddyAI.exe` 只是 stub 启动器，必须先跑一次 `--wb-activation-initialize` 写出 `activation.record`，否则启动报 `The application cannot start safely.`。`pre_install` 解压后补跑这一步。
+
+### 更新
+
+```powershell
+scoop update
+scoop update workbuddy-intl
+```
+
+`checkver` 直接读官方更新接口 `https://www.workbuddy.ai/v2/update?platform=workbuddy-win32-x64-user`，一次拿到 `productVersion`、`url`、`sha256hash`，`autoupdate` 用它们拼 URL 并填 hash。接口版本高于清单版本才更新（避免灰度回滚时降级），`hash` 走接口的 `sha256hash`，不下载安装包。
+
+### 数据目录
+
+应用的数据写在 `%APPDATA%\WorkBuddy` 和 `%USERPROFILE%\.workbuddy`，与 `workbuddy-cn` 共用；本清单不动这两个目录，数据留在原位。同一时刻只运行 `workbuddy-cn` 或 `workbuddy-intl` 其中之一。
+
+### 卸载
+
+```powershell
+scoop uninstall workbuddy-intl
+```
+
+只删除应用目录和快捷方式，数据目录保留。
 
 ## qoder-app-cn
 

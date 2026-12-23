@@ -1,0 +1,56 @@
+{
+    "##": "腾讯 WorkBuddy 国际版（workbuddy.ai）。5.12 起官方改为 versions/<ver> 版本化布局，根目录 WorkBuddyAI.exe 只是 stub 启动器，须先跑一次 --wb-activation-initialize 写出 activation.record，否则启动报 cannot start safely。",
+    "version": "5.12.5.46571376",
+    "description": "腾讯 WorkBuddy 国际版，AI Agent 办公工具，可自主规划并交付多模态复杂任务结果。",
+    "homepage": "https://www.workbuddy.ai/",
+    "license": "Proprietary",
+    "architecture": {
+        "64bit": {
+            "url": "https://download.codebuddy.ai/workbuddy/saas/win32-x64-user/WorkBuddy-win32-x64-user-5.12.5.46571376-fa32a818.exe#/dl.7z",
+            "hash": "db76c937ebd6d61f133d9b620e1105111e32d9bbe83b975b47eb7d4eee91b6f7",
+            "pre_install": [
+                "$archive = Get-ChildItem \"$dir\\`$PLUGINSDIR\\app*.7z\" -ErrorAction SilentlyContinue | Select-Object -First 1",
+                "if (!$archive) { abort 'app-*.7z not found in the installer payload' }",
+                "Expand-7zipArchive -Path $archive.FullName -DestinationPath $dir",
+                "Remove-Item -Path \"$dir\\`$*\", \"$dir\\Uninst*\" -Force -Recurse -ErrorAction Ignore",
+                "if (Test-Path \"$dir\\versions\") {",
+                "    $verDir = (Get-ChildItem \"$dir\\versions\" -Directory | Select-Object -First 1).Name",
+                "    Push-Location $dir",
+                "    try { & \"$dir\\WorkBuddyAI.exe\" --wb-activation-initialize $verDir | Out-Null } finally { Pop-Location }",
+                "    if (!(Test-Path \"$dir\\activation.record\")) { abort 'activation.record was not created; the stub launcher would refuse to start' }",
+                "}",
+                "$q = [char]34",
+                "$qq = \"$q$q$q\"",
+                "$vbs = @('Dim args, i', 'For i = 0 To WScript.Arguments.Count - 1', \"  args = args & $q $qq & WScript.Arguments(i) & $qq\", 'Next', \"CreateObject(${q}WScript.Shell${q}).Run ${qq}${dir}\\WorkBuddyAI.exe$qq & args, 1, False\")",
+                "Set-Content -Path \"$dir\\WorkBuddyAI.vbs\" -Value $vbs -Encoding ASCII"
+            ]
+        }
+    },
+    "shortcuts": [
+        [
+            "WorkBuddyAI.vbs",
+            "WorkBuddyAI",
+            "",
+            "WorkBuddyAI.exe"
+        ]
+    ],
+    "checkver": {
+        "script": [
+            "$r = Invoke-RestMethod -Uri 'https://www.workbuddy.ai/v2/update?platform=workbuddy-win32-x64-user' -UseBasicParsing",
+            "$v = ($r.productVersion -split '-')[0]",
+            "if ([version]$v -gt [version]$expected_ver) { \"$v|$($r.url)|$($r.sha256hash)\" } else { \"$expected_ver||\" }"
+        ],
+        "regex": "^(?<version>[^|]+)\\|(?<url>[^|]*)\\|(?<hash>[a-fA-F0-9]*)$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "$matchUrl#/dl.7z",
+                "hash": {
+                    "url": "https://www.workbuddy.ai/v2/update?platform=workbuddy-win32-x64-user",
+                    "jsonpath": "$.sha256hash"
+                }
+            }
+        }
+    }
+}
