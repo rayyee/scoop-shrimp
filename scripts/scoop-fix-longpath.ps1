@@ -19,7 +19,9 @@
     两种调用方式：
       -Path <目录...>    删除指定的目录（或文件），可传多个；
       -ScoopApp <名字>   清理某个 Scoop 应用 apps\<名字>\ 下除 current 指向版本之外的全部
-                         旧版本目录，即 scoop cleanup <名字> 失败后的“收尾”。
+                         旧版本目录，即 scoop cleanup <名字> 失败后的“收尾”。若 current 缺失
+                         或指向的版本已不存在（scoop uninstall 中途失败等），则按卸载残留
+                         处理：删掉全部版本目录、残留的 current 链接和空的 apps\<名字> 目录。
 
     安全护栏：
       * 拒绝删除盘符根目录、共享根目录、层级过浅的一级目录（如 D:\Applications）；
@@ -32,7 +34,8 @@
 
 .PARAMETER ScoopApp
     Scoop 应用名。自动定位 Scoop 根目录（优先 $env:SCOOP，其次 scoop 命令所在的 shims 上级，
-    最后 scoop prefix scoop），删除 apps\<ScoopApp> 下所有旧版本目录，保留 current 指向的版本。
+    最后 scoop prefix scoop），删除 apps\<ScoopApp> 下所有旧版本目录，保留 current 指向的版本；
+    若 current 缺失/失效，则连残留 current 链接与空的应用目录一并清除（卸载残留清理）。
 
 .PARAMETER Method
     删除方式：Auto（默认，自动降级）/ LongPath（仅 \\?\ 方式）/ Robocopy（仅镜像方式）。
@@ -332,32 +335,61 @@ if ($PSCmdlet.ParameterSetName -eq 'ScoopApp') {
         exit 1
     }
 
-    # 找出 current 指向的版本，保留它
-    $currentLeaf = $null
+    # 找出 current 指向的版本，保留它；current 缺失或指向的版本已不存在时视为卸载/安装残留
     $current = Join-Path $appDir 'current'
-    if (Test-Path -LiteralPath $current) {
-        $item = Get-Item -LiteralPath $current -Force
-        $target = @($item.Target)[0]
+    $currentItem = $null
+    $currentLeaf = $null
+    try { $currentItem = Get-Item -LiteralPath $current -Force -ErrorAction SilentlyContinue } catch { }
+    if ($currentItem) {
+        $target = @($currentItem.Target)[0]
         if ($target) { $currentLeaf = Split-Path -Leaf ($target.TrimEnd('\')) }
     }
-    if (-not $currentLeaf) { Write-Host "[warn] 未能解析 current 指向，将只跳过名为 current 的项" }
+    $hasValidCurrent = $false
+    if ($currentLeaf -and (Test-Path -LiteralPath (Join-Path $appDir $currentLeaf) -PathType Container)) {
+        $hasValidCurrent = $true
+    }
+    if (-not $currentItem) { Write-Host "[warn] 未找到 current 链接，按卸载残留处理" }
+    elseif (-not $hasValidCurrent) { Write-Host "[warn] current 指向的版本不存在（$currentLeaf），按卸载残留处理" }
 
     $targets = @(Get-ChildItem -LiteralPath $appDir -Force -Directory | Where-Object {
-        $_.Name -ne 'current' -and $_.Name -ne $currentLeaf
+        $_.Name -ne 'current' -and -not ($hasValidCurrent -and $_.Name -eq $currentLeaf)
     })
 
+    $keepLabel = if ($hasValidCurrent) { "保留 current -> $currentLeaf" } else { '无有效 current' }
     if ($targets.Count -eq 0) {
-        Write-Host "[ ok ] $ScoopApp 下没有旧版本残留（current -> $currentLeaf）"
-        exit 0
+        Write-Host "应用 $ScoopApp 下没有需要清理的版本目录（$keepLabel）"
+    } else {
+        Write-Host "清理 $ScoopApp 的残留版本目录（$keepLabel）："
+        foreach ($t in $targets) {
+            if (-not (Remove-LongPathItem -TargetPath $t.FullName -Method $Method)) { $exitCode = 1 }
+        }
     }
 
-    Write-Host "清理 $ScoopApp 的旧版本目录（保留 current -> $currentLeaf）："
-    foreach ($t in $targets) {
-        if (-not (Remove-LongPathItem -TargetPath $t.FullName -Method $Method)) { $exitCode = 1 }
+    if ($exitCode -eq 0 -and -not $hasValidCurrent) {
+        # 卸载中断 / 安装损坏：当前没有可用版本，清掉残留 current 链接（只删链接）与空的应用目录
+        if ($currentItem -and -not (Remove-LongPathItem -TargetPath $current -Method $Method)) { $exitCode = 1 }
+        if ($exitCode -eq 0) {
+            $remain = @(Get-ChildItem -LiteralPath $appDir -Force -ErrorAction SilentlyContinue)
+            if ($remain.Count -eq 0) {
+                try {
+                    [System.IO.Directory]::Delete((ConvertTo-LongPath $appDir), $false)
+                    Write-Host "  [ ok ] 已移除卸载残留的空应用目录：$appDir"
+                } catch {
+                    Write-Host "  [fail] 无法移除应用目录 ${appDir}：$($_.Exception.Message)"
+                    $exitCode = 1
+                }
+            } else {
+                Write-Host "[warn] 应用目录仍有其他文件，保留：$appDir"
+            }
+        }
     }
 
     if ($exitCode -eq 0) {
-        Write-Host "[ ok ] 完成。可再执行 scoop cleanup $ScoopApp 确认无残留。"
+        if ($hasValidCurrent) {
+            Write-Host "[ ok ] 完成。可再执行 scoop cleanup $ScoopApp 确认无残留。"
+        } else {
+            Write-Host "[ ok ] 完成，已清除卸载残留（$ScoopApp）。"
+        }
     } else {
         Write-Host "[fail] 部分目录未能删除，请查看上面的失败原因。"
     }
