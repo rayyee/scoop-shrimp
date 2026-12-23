@@ -21,7 +21,7 @@
                 "}",
                 "$q = [char]34",
                 "$qq = \"$q$q$q\"",
-                "$vbs = @('Dim args, i', 'For i = 0 To WScript.Arguments.Count - 1', \"  args = args & $q $qq & WScript.Arguments(i) & $qq$q\", 'Next', \"CreateObject(${q}WScript.Shell${q}).Run ${qq}${dir}\\WorkBuddyAI.exe$qq & args, 1, False\")",
+                "$vbs = @('Dim sh, env, home, args, i', 'Set sh = CreateObject(\"WScript.Shell\")', 'Set env = sh.Environment(\"PROCESS\")', 'home = sh.ExpandEnvironmentStrings(\"%USERPROFILE%\")', 'env(\"WORKBUDDY_CONFIG_DIR\") = home & \"\\.workbuddy-intl\"', 'env(\"WORKBUDDY_USER_DATA_DIR\") = home & \"\\.workbuddy-intl\\app\"', 'env(\"WORKBUDDY_DATA_FOLDER_NAME\") = \".workbuddy-intl\"', 'On Error Resume Next', 'env.Remove \"ELECTRON_RUN_AS_NODE\"', 'env.Remove \"NODE_OPTIONS\"', 'On Error Goto 0', 'For i = 0 To WScript.Arguments.Count - 1', \"  args = args & $q $qq & WScript.Arguments(i) & $qq$q\", 'Next', \"sh.Run ${qq}${dir}\\WorkBuddyAI.exe$qq & args, 1, False\")",
                 "Set-Content -Path \"$dir\\WorkBuddyAI.vbs\" -Value $vbs -Encoding ASCII"
             ]
         }

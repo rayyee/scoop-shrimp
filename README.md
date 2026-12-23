@@ -59,7 +59,7 @@ Uninstall removes the application directory, Start Menu shortcut, shim, and the 
 scoop install shrimp/workbuddy-cn
 ```
 
-安装后开始菜单会出现 “WorkBuddy” 快捷方式。它实际指向安装目录里的 `WorkBuddy.vbs`：5.12 起的 stub 启动器走 `current` 这条 junction 路径时只做签名校验就退出，走真实版本目录才会拉起应用，而版本目录名随版本变化，所以由 `pre_install` 每次安装时生成一个写死路径的 VBS 来转发。
+安装后开始菜单会出现 “WorkBuddy” 快捷方式。它实际指向安装目录里的 `WorkBuddy.vbs`：5.12 起的 stub 启动器走 `current` 这条 junction 路径时只做签名校验就退出，走真实版本目录才会拉起应用，而版本目录名随版本变化，所以由 `pre_install` 每次安装时生成一个写死路径的 VBS 来转发。启动器还会显式把数据目录固定到 `%USERPROFILE%\.workbuddy`（并清掉宿主继承的 `ELECTRON_RUN_AS_NODE` / `NODE_OPTIONS`），从别的终端或国际版进程环境里启动也不会串目录。
 
 ### 安装方式
 
@@ -132,7 +132,17 @@ scoop update workbuddy-intl
 
 ### 数据目录
 
-应用的数据写在 `%APPDATA%\WorkBuddy` 和 `%USERPROFILE%\.workbuddy`，与 `workbuddy-cn` 共用；本清单不动这两个目录，数据留在原位。同一时刻只运行 `workbuddy-cn` 或 `workbuddy-intl` 其中之一。
+应用默认把数据写在 `%USERPROFILE%\.workbuddy`。本清单在启动器 `WorkBuddyAI.vbs` 里设置
+`WORKBUDDY_CONFIG_DIR`、`WORKBUDDY_USER_DATA_DIR`（`.workbuddy-intl\app`）、`WORKBUDDY_DATA_FOLDER_NAME`
+指向 `%USERPROFILE%\.workbuddy-intl`，与 `workbuddy-cn` 的 `.workbuddy` 完全分开，因此
+**国内版和国际版可以同时运行**：各自的单实例锁、数据库、登录态、配置、插件与缓存互不干扰。
+`workbuddy-cn` 的 `WorkBuddy.vbs` 也显式固定到 `.workbuddy`，两边对称，不会因为从对方的环境启动而串目录。
+
+注意：
+
+- 国际版使用独立数据目录，首次启动需要单独登录；
+- `%APPDATA%\WorkBuddy` 下的少量启动日志仍为共用，不影响同时运行；
+- 两个启动器都会移除从宿主继承的 `ELECTRON_RUN_AS_NODE` / `NODE_OPTIONS`，从 WorkBuddy 内置终端启动也不会被带偏。
 
 ### 卸载
 
@@ -200,9 +210,16 @@ Remove-Item "$env:SCOOP\persist\qoder-app-cn" -Recurse -Force
 “未能找到路径的一部分”（DirectoryNotFoundException）。Electron 应用内嵌的深层资源
 （如 `...\skills\...\template\*.mdx` 正好 260 字符）会触发。
 
+删除走 .NET 长路径 API / robocopy，不调用 PowerShell 的 `Remove-Item`，因此也不会被宿主的
+批量删除护栏（safe-delete bulk guard）拦下。`-ScoopApp` 还能收尾 `scoop uninstall` 中途失败的残留：
+若 `current` 缺失或指向的版本已不存在，会删掉全部版本目录、残留的 `current` 链接以及空的 `apps\<app>` 目录。
+
 ```powershell
 # 清理某个应用除 current 外的全部旧版本目录（scoop cleanup 失败后的收尾）
 .\scripts\scoop-fix-longpath.ps1 -ScoopApp workbuddy
+
+# scoop uninstall 中途失败（current 已被删、版本目录残留）时整个清干净
+.\scripts\scoop-fix-longpath.ps1 -ScoopApp workbuddy-intl
 
 # 删除单个目录，默认 Auto：\\?\ 长路径 → robocopy 空目录镜像 → cmd rd 兜底
 .\scripts\scoop-fix-longpath.ps1 -Path 'D:\Applications\Scoop\apps\workbuddy\5.11.4.44121853'
