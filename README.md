@@ -153,3 +153,24 @@ scoop uninstall qoder-app-cn
 scoop uninstall qoder-app-cn
 Remove-Item "$env:SCOOP\persist\qoder-app-cn" -Recurse -Force
 ```
+
+## 工具脚本
+
+### `scripts/scoop-fix-longpath.ps1`
+
+清理超长路径（>260 字符）残留目录，修复 `scoop cleanup <app>` / `Remove-Item -Recurse` 报
+“未能找到路径的一部分”（DirectoryNotFoundException）。Electron 应用内嵌的深层资源
+（如 `...\skills\...\template\*.mdx` 正好 260 字符）会触发。
+
+```powershell
+# 清理某个应用除 current 外的全部旧版本目录（scoop cleanup 失败后的收尾）
+.\scripts\scoop-fix-longpath.ps1 -ScoopApp workbuddy
+
+# 删除单个目录，默认 Auto：\\?\ 长路径 → robocopy 空目录镜像 → cmd rd 兜底
+.\scripts\scoop-fix-longpath.ps1 -Path 'D:\Applications\Scoop\apps\workbuddy\5.11.4.44121853'
+
+# 指定方式 / 只预演
+.\scripts\scoop-fix-longpath.ps1 -Path 'D:\Applications\Scoop\apps\workbuddy\5.11.4.44121853' -Method Robocopy -WhatIf
+```
+
+删除前有护栏：拒绝盘符根、层级过浅的一级目录、Scoop 根目录与 `apps` 等受保护目录；遇到 junction 只删链接不进入目标；删完做存在性校验，退出码 0 / 1。
