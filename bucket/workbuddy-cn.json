@@ -21,7 +21,7 @@
                 "}",
                 "$q = [char]34",
                 "$qq = \"$q$q$q\"",
-                "$vbs = @('Dim args, i', 'For i = 0 To WScript.Arguments.Count - 1', \"  args = args & $q $qq & WScript.Arguments(i) & $qq\", 'Next', \"CreateObject(${q}WScript.Shell${q}).Run ${qq}${dir}\\WorkBuddy.exe$qq & args, 1, False\")",
+                "$vbs = @('Dim args, i', 'For i = 0 To WScript.Arguments.Count - 1', \"  args = args & $q $qq & WScript.Arguments(i) & $qq$q\", 'Next', \"CreateObject(${q}WScript.Shell${q}).Run ${qq}${dir}\\WorkBuddy.exe$qq & args, 1, False\")",
                 "Set-Content -Path \"$dir\\WorkBuddy.vbs\" -Value $vbs -Encoding ASCII"
             ]
         }
